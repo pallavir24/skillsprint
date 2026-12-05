@@ -1,0 +1,522 @@
+[
+  {
+    "id": "py_01",
+    "topic": "Python",
+    "subtopic": "List Comprehensions",
+    "mode": "sprint",
+    "prompt": "What does [x * 2 for x in range(3)] evaluate to?",
+    "codeSnippet": null,
+    "options": ["[0, 2, 4]", "[2, 4, 6]", "[0, 1, 2]", "[1, 2, 3]"],
+    "correctAnswer": 0,
+    "explanation": "range(3) yields 0, 1, and 2. Multiplying each by 2 produces [0, 2, 4]."
+  },
+  {
+    "id": "py_02",
+    "topic": "Python",
+    "subtopic": "Functions & Mutability",
+    "mode": "bug",
+    "prompt": "Which line causes a bug when calling add_item(5) multiple times?",
+    "codeSnippet": "1: def add_item(val, items=[]):\n2:     items.append(val)\n3:     return items",
+    "options": [
+      "Line 1: Mutable default list [] is shared across calls",
+      "Line 2: .append() does not return anything",
+      "Line 3: Cannot return a list from a function",
+      "No bug: It creates a fresh list each time"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Default mutable arguments in Python are evaluated once at function definition, retaining state across calls."
+  },
+  {
+    "id": "py_03",
+    "topic": "Python",
+    "subtopic": "Sets",
+    "mode": "sprint",
+    "prompt": "What does len({1, 2, 2, 3}) return?",
+    "codeSnippet": null,
+    "options": ["4", "3", "2", "Error"],
+    "correctAnswer": 1,
+    "explanation": "Sets store unique values only, so the duplicate 2 is dropped, leaving {1, 2, 3} with length 3."
+  },
+  {
+    "id": "py_04",
+    "topic": "Python",
+    "subtopic": "Slicing",
+    "mode": "sprint",
+    "prompt": "What is the value of 'hello'[::-1]?",
+    "codeSnippet": null,
+    "options": ["hello", "leh", "olleh", "oellh"],
+    "correctAnswer": 2,
+    "explanation": "A slice step of -1 walks the string backwards, reversing it to 'olleh'."
+  },
+  {
+    "id": "py_05",
+    "topic": "Python",
+    "subtopic": "Iteration",
+    "mode": "bug",
+    "prompt": "This code should remove all odd numbers from nums. Which line causes the bug?",
+    "codeSnippet": "1: nums = [1, 3, 5, 6]\n2: for n in nums:\n3:     if n % 2 == 1:\n4:         nums.remove(n)",
+    "options": [
+      "Line 2: for loops cannot iterate over lists",
+      "Line 4: Removing from a list while iterating over it skips elements",
+      "Line 3: The % operator does not work on integers",
+      "No bug: all odd numbers are removed"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Removing items shifts the remaining elements left, so the iterator skips the next one. Iterate over a copy or use a list comprehension instead."
+  },
+  {
+    "id": "py_06",
+    "topic": "Python",
+    "subtopic": "Operators",
+    "mode": "bug",
+    "prompt": "Which line causes a SyntaxError?",
+    "codeSnippet": "1: def is_even(n):\n2:     if n % 2 = 0:\n3:         return True\n4:     return False",
+    "options": [
+      "Line 1: Functions need a type hint",
+      "Line 3: return cannot be inside an if",
+      "Line 2: = is assignment; comparison needs ==",
+      "Line 4: return must be indented twice"
+    ],
+    "correctAnswer": 2,
+    "explanation": "A single = assigns a value and is invalid inside a condition. Equality comparison uses ==."
+  },
+  {
+    "id": "py_07",
+    "topic": "Python",
+    "subtopic": "Exception Handling",
+    "mode": "sequence",
+    "prompt": "Arrange the order in which blocks run when NO exception occurs in a try/except/else/finally statement:",
+    "codeSnippet": null,
+    "options": [
+      "The finally block runs",
+      "The try block runs to completion",
+      "The else block runs"
+    ],
+    "correctAnswer": [1, 2, 0],
+    "explanation": "With no exception, try completes, then else runs, and finally always runs last."
+  },
+  {
+    "id": "py_08",
+    "topic": "Python",
+    "subtopic": "File Handling",
+    "mode": "sequence",
+    "prompt": "Arrange the steps for reading a file line by line safely:",
+    "codeSnippet": null,
+    "options": [
+      "Process each line in a for loop",
+      "Open the file with a with statement",
+      "Leaving the with block closes the file automatically",
+      "Decide on the file path"
+    ],
+    "correctAnswer": [3, 1, 0, 2],
+    "explanation": "Pick the path, open it using a context manager, process the lines, and the with block closes the file for you."
+  },
+  {
+    "id": "py_09",
+    "topic": "Python",
+    "subtopic": "Virtual Environments",
+    "mode": "sequence",
+    "prompt": "Arrange the steps to set up and use a virtual environment:",
+    "codeSnippet": null,
+    "options": [
+      "Activate the environment",
+      "Install packages with pip",
+      "Create it with python -m venv .venv",
+      "Run your script"
+    ],
+    "correctAnswer": [2, 0, 1, 3],
+    "explanation": "Create the venv, activate it, install dependencies into it, then run your code."
+  },
+  {
+    "id": "ds_01",
+    "topic": "Data Science",
+    "subtopic": "ML Pipeline Order",
+    "mode": "sequence",
+    "prompt": "Arrange these machine learning workflow steps in the proper order:",
+    "codeSnippet": null,
+    "options": [
+      "Split dataset into train and test sets",
+      "Fit scaler/preprocessor on training data only",
+      "Train the model on preprocessed training data",
+      "Evaluate predictions on the unseen test set"
+    ],
+    "correctAnswer": [0, 1, 2, 3],
+    "explanation": "Splitting before scaling prevents data leakage from the test set into the training pipeline."
+  },
+  {
+    "id": "ds_02",
+    "topic": "Data Science",
+    "subtopic": "Evaluation Metrics",
+    "mode": "sprint",
+    "prompt": "Which metric is appropriate for evaluating a regression model?",
+    "codeSnippet": null,
+    "options": [
+      "Accuracy",
+      "Mean Squared Error",
+      "F1 score",
+      "Confusion matrix"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Regression predicts continuous values, so error metrics like MSE, MAE, or R² are used. Accuracy, F1, and confusion matrices are for classification."
+  },
+  {
+    "id": "ds_03",
+    "topic": "Data Science",
+    "subtopic": "Pandas Basics",
+    "mode": "sprint",
+    "prompt": "A DataFrame has 100 rows and 5 columns. What does df.shape return?",
+    "codeSnippet": null,
+    "options": ["(5, 100)", "500", "(100, 5)", "[100, 5]"],
+    "correctAnswer": 2,
+    "explanation": "df.shape returns a tuple of (rows, columns), so (100, 5)."
+  },
+  {
+    "id": "ds_04",
+    "topic": "Data Science",
+    "subtopic": "Descriptive Statistics",
+    "mode": "sprint",
+    "prompt": "Which pandas method summarizes count, mean, std, min, quartiles, and max of numeric columns?",
+    "codeSnippet": null,
+    "options": ["df.info()", "df.describe()", "df.head()", "df.dtypes"],
+    "correctAnswer": 1,
+    "explanation": "df.describe() produces summary statistics for numeric columns by default."
+  },
+  {
+    "id": "ds_05",
+    "topic": "Data Science",
+    "subtopic": "Data Leakage",
+    "mode": "bug",
+    "prompt": "Which line introduces data leakage into this pipeline?",
+    "codeSnippet": "1: scaler = StandardScaler()\n2: X_scaled = scaler.fit_transform(X)\n3: X_train, X_test = train_test_split(X_scaled)",
+    "options": [
+      "Line 1: StandardScaler needs arguments",
+      "Line 2: Fitting on all data before splitting leaks test information",
+      "Line 3: train_test_split cannot accept arrays",
+      "No bug: scaling before splitting is correct"
+    ],
+    "correctAnswer": 1,
+    "explanation": "The scaler learns mean and variance from the whole dataset, including the test set. Split first, then fit the scaler on training data only."
+  },
+  {
+    "id": "ds_06",
+    "topic": "Data Science",
+    "subtopic": "Pandas Indexing",
+    "mode": "bug",
+    "prompt": "The goal is to set flag = 1 for everyone older than 30. Which line is the problem?",
+    "codeSnippet": "1: df = pd.read_csv(\"data.csv\")\n2: df[df[\"age\"] > 30][\"flag\"] = 1",
+    "options": [
+      "Line 1: read_csv requires a Path object",
+      "Line 2: The > operator is not allowed on columns",
+      "Line 2: Chained indexing assigns to a temporary copy, so df may not change",
+      "No bug: df is always modified in place"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Chained indexing can write to a copy. Use df.loc[df['age'] > 30, 'flag'] = 1 instead."
+  },
+  {
+    "id": "ds_07",
+    "topic": "Data Science",
+    "subtopic": "Model Evaluation",
+    "mode": "bug",
+    "prompt": "Which line makes the reported result misleading?",
+    "codeSnippet": "1: model.fit(X_train, y_train)\n2: score = model.score(X_train, y_train)\n3: print(\"Test accuracy:\", score)",
+    "options": [
+      "Line 1: fit must be called after score",
+      "Line 3: print cannot take two arguments",
+      "No bug: training and test scores are identical",
+      "Line 2: It scores on training data but is reported as test accuracy"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Training accuracy is usually optimistic. Score on X_test and y_test to estimate generalization."
+  },
+  {
+    "id": "ds_08",
+    "topic": "Data Science",
+    "subtopic": "Analysis Workflow",
+    "mode": "sequence",
+    "prompt": "Arrange the steps of a typical data analysis workflow:",
+    "codeSnippet": null,
+    "options": [
+      "Visualize and communicate findings",
+      "Load or collect the data",
+      "Clean missing values and outliers",
+      "Explore with summary statistics"
+    ],
+    "correctAnswer": [1, 2, 3, 0],
+    "explanation": "You load data, clean it, explore it, and finally share insights through visuals and reports."
+  },
+  {
+    "id": "ds_09",
+    "topic": "Data Science",
+    "subtopic": "Hyperparameter Tuning",
+    "mode": "sequence",
+    "prompt": "Arrange the steps for tuning a model without contaminating the test set:",
+    "codeSnippet": null,
+    "options": [
+      "Evaluate the final model once on the test set",
+      "Split off a held-out test set",
+      "Refit the best configuration on the full training set",
+      "Run cross-validation over a hyperparameter grid on the training set"
+    ],
+    "correctAnswer": [1, 3, 2, 0],
+    "explanation": "The test set is held out first and touched only once at the end; all tuning happens on the training data."
+  },
+  {
+    "id": "web_01",
+    "topic": "Web Dev",
+    "subtopic": "HTML Basics",
+    "mode": "sprint",
+    "prompt": "Which HTML tag creates the largest heading?",
+    "codeSnippet": null,
+    "options": ["<head>", "<h6>", "<h1>", "<header>"],
+    "correctAnswer": 2,
+    "explanation": "<h1> is the top-level heading. <h6> is the smallest, while <head> and <header> are not headings."
+  },
+  {
+    "id": "web_02",
+    "topic": "Web Dev",
+    "subtopic": "CSS Basics",
+    "mode": "sprint",
+    "prompt": "Which CSS property changes the color of text?",
+    "codeSnippet": null,
+    "options": ["font-color", "color", "text-style", "foreground"],
+    "correctAnswer": 1,
+    "explanation": "The color property sets the text color. font-color is not a valid CSS property."
+  },
+  {
+    "id": "web_03",
+    "topic": "Web Dev",
+    "subtopic": "JavaScript Quirks",
+    "mode": "sprint",
+    "prompt": "What does typeof null return in JavaScript?",
+    "codeSnippet": null,
+    "options": ["\"null\"", "\"undefined\"", "\"object\"", "\"number\""],
+    "correctAnswer": 2,
+    "explanation": "This is a long-standing quirk of JavaScript: typeof null returns \"object\"."
+  },
+  {
+    "id": "web_04",
+    "topic": "Web Dev",
+    "subtopic": "Event Handling",
+    "mode": "bug",
+    "prompt": "Clicking the button should call saveData, but it runs immediately on page load. Which line is the cause?",
+    "codeSnippet": "1: const btn = document.querySelector(\"#save\");\n2: btn.addEventListener(\"click\", saveData());",
+    "options": [
+      "Line 1: querySelector cannot select by id",
+      "Line 2: saveData() is invoked immediately; pass saveData instead",
+      "Line 2: addEventListener requires three arguments",
+      "No bug: this is the correct way to attach a handler"
+    ],
+    "correctAnswer": 1,
+    "explanation": "Adding parentheses calls the function right away and passes its return value. Pass the function reference without () so it runs on click."
+  },
+  {
+    "id": "web_05",
+    "topic": "Web Dev",
+    "subtopic": "Comparison Operators",
+    "mode": "bug",
+    "prompt": "Every user sees the admin panel. Which line is the bug?",
+    "codeSnippet": "1: if (user.role = \"admin\") {\n2:     showAdminPanel();\n3: }",
+    "options": [
+      "Line 1: = assigns instead of comparing; use === ",
+      "Line 2: Functions cannot be called inside an if",
+      "Line 3: A closing brace is not allowed here",
+      "No bug: this checks the role correctly"
+    ],
+    "correctAnswer": 0,
+    "explanation": "user.role = \"admin\" assigns the string, which is truthy, so the condition is always true. Use === to compare."
+  },
+  {
+    "id": "web_06",
+    "topic": "Web Dev",
+    "subtopic": "Array Sorting",
+    "mode": "bug",
+    "prompt": "The goal is ascending numeric order [1, 9, 10]. Which line causes the wrong result?",
+    "codeSnippet": "1: const nums = [10, 9, 1];\n2: nums.sort();\n3: console.log(nums);",
+    "options": [
+      "Line 1: const arrays cannot hold numbers",
+      "Line 3: console.log cannot print arrays",
+      "Line 2: Default sort() compares as strings, giving [1, 10, 9]",
+      "No bug: sort() sorts numerically by default"
+    ],
+    "correctAnswer": 2,
+    "explanation": "Without a comparator, sort() converts items to strings. Use nums.sort((a, b) => a - b) for numeric order."
+  },
+  {
+    "id": "web_07",
+    "topic": "Web Dev",
+    "subtopic": "Browser Rendering",
+    "mode": "sequence",
+    "prompt": "Arrange what the browser does when loading a web page:",
+    "codeSnippet": null,
+    "options": [
+      "Paint pixels to the screen",
+      "Request the HTML from the server",
+      "Parse the HTML into the DOM",
+      "Apply CSS and compute layout"
+    ],
+    "correctAnswer": [1, 2, 3, 0],
+    "explanation": "The browser fetches HTML, builds the DOM, applies styles and layout, then paints the result."
+  },
+  {
+    "id": "web_08",
+    "topic": "Web Dev",
+    "subtopic": "Fetch API",
+    "mode": "sequence",
+    "prompt": "Arrange the steps of a robust fetch call using async/await:",
+    "codeSnippet": null,
+    "options": [
+      "Parse the body with response.json()",
+      "Call await fetch(url)",
+      "Use the parsed data to update the UI",
+      "Check response.ok"
+    ],
+    "correctAnswer": [1, 3, 0, 2],
+    "explanation": "Fetch the resource, verify the response succeeded, parse the JSON, and then use the data."
+  },
+  {
+    "id": "web_09",
+    "topic": "Web Dev",
+    "subtopic": "Git Workflow",
+    "mode": "sequence",
+    "prompt": "Arrange the git commands to share a change on a new feature branch:",
+    "codeSnippet": null,
+    "options": [
+      "git push origin feature/login",
+      "git add .",
+      "git commit -m \"Add login form\"",
+      "git checkout -b feature/login"
+    ],
+    "correctAnswer": [3, 1, 2, 0],
+    "explanation": "Create the branch, stage the changes, commit them, then push the branch to the remote."
+  },
+  {
+    "id": "sql_01",
+    "topic": "SQL & Logic",
+    "subtopic": "Aggregation",
+    "mode": "sprint",
+    "prompt": "Which clause filters groups after a GROUP BY aggregation?",
+    "codeSnippet": null,
+    "options": ["WHERE", "HAVING", "ORDER BY", "LIMIT"],
+    "correctAnswer": 1,
+    "explanation": "WHERE filters rows before grouping. HAVING filters groups after aggregation."
+  },
+  {
+    "id": "sql_02",
+    "topic": "SQL & Logic",
+    "subtopic": "NULL Handling",
+    "mode": "sprint",
+    "prompt": "A table t has 5 rows, and column x is NULL in 2 of them. What does SELECT COUNT(*) FROM t return?",
+    "codeSnippet": null,
+    "options": ["3", "2", "5", "NULL"],
+    "correctAnswer": 2,
+    "explanation": "COUNT(*) counts all rows. COUNT(x) would skip NULLs and return 3."
+  },
+  {
+    "id": "sql_03",
+    "topic": "SQL & Logic",
+    "subtopic": "Boolean Logic",
+    "mode": "sprint",
+    "prompt": "What is the result of NOT (TRUE AND FALSE)?",
+    "codeSnippet": null,
+    "options": ["FALSE", "TRUE", "NULL", "Undefined"],
+    "correctAnswer": 1,
+    "explanation": "TRUE AND FALSE is FALSE, and NOT FALSE is TRUE."
+  },
+  {
+    "id": "sql_04",
+    "topic": "SQL & Logic",
+    "subtopic": "GROUP BY Rules",
+    "mode": "bug",
+    "prompt": "This query should count orders per customer but fails in strict SQL. Which line is the problem?",
+    "codeSnippet": "1: SELECT name, COUNT(*)\n2: FROM orders\n3: GROUP BY customer_id;",
+    "options": [
+      "Line 1: name is neither aggregated nor in GROUP BY",
+      "Line 2: FROM must come before SELECT",
+      "Line 3: GROUP BY requires parentheses",
+      "No bug: this is valid standard SQL"
+    ],
+    "correctAnswer": 0,
+    "explanation": "Every non-aggregated selected column must appear in GROUP BY (or be functionally dependent on it)."
+  },
+  {
+    "id": "sql_05",
+    "topic": "SQL & Logic",
+    "subtopic": "NULL Comparison",
+    "mode": "bug",
+    "prompt": "The query should return users who are not deleted, but returns nothing. Which line is the bug?",
+    "codeSnippet": "1: SELECT * FROM users\n2: WHERE deleted_at = NULL;",
+    "options": [
+      "Line 1: SELECT * is not allowed",
+      "Line 2: WHERE must come before FROM",
+      "No bug: this returns rows with NULL deleted_at",
+      "Line 2: = NULL never matches; use IS NULL"
+    ],
+    "correctAnswer": 3,
+    "explanation": "Comparing anything to NULL with = yields UNKNOWN, so no rows match. Use IS NULL."
+  },
+  {
+    "id": "sql_06",
+    "topic": "SQL & Logic",
+    "subtopic": "Joins",
+    "mode": "bug",
+    "prompt": "This query fails with a syntax error. Which line is the problem?",
+    "codeSnippet": "1: SELECT o.id, c.name\n2: FROM orders o\n3: JOIN customers c;",
+    "options": [
+      "Line 1: Aliases are not allowed in SELECT",
+      "Line 2: Tables cannot be aliased",
+      "Line 3: JOIN is missing an ON condition",
+      "No bug: the query is valid"
+    ],
+    "correctAnswer": 2,
+    "explanation": "An INNER JOIN needs a join condition such as ON o.customer_id = c.id."
+  },
+  {
+    "id": "sql_07",
+    "topic": "SQL & Logic",
+    "subtopic": "Query Syntax Order",
+    "mode": "sequence",
+    "prompt": "Arrange these parts in the order they must be WRITTEN in a SQL query:",
+    "codeSnippet": null,
+    "options": [
+      "ORDER BY created_at",
+      "WHERE active = 1",
+      "SELECT name",
+      "FROM users"
+    ],
+    "correctAnswer": [2, 3, 1, 0],
+    "explanation": "The written order is SELECT, FROM, WHERE, then ORDER BY."
+  },
+  {
+    "id": "sql_08",
+    "topic": "SQL & Logic",
+    "subtopic": "Logical Execution Order",
+    "mode": "sequence",
+    "prompt": "Arrange the steps in the order a database LOGICALLY processes a query:",
+    "codeSnippet": null,
+    "options": [
+      "GROUP BY forms groups of rows",
+      "SELECT computes the output columns",
+      "FROM identifies the source tables",
+      "WHERE filters individual rows"
+    ],
+    "correctAnswer": [2, 3, 0, 1],
+    "explanation": "Logical order is FROM, WHERE, GROUP BY, then SELECT. This is why you can't use a SELECT alias inside WHERE."
+  },
+  {
+    "id": "sql_09",
+    "topic": "SQL & Logic",
+    "subtopic": "Binary Search",
+    "mode": "sequence",
+    "prompt": "Arrange the steps of one binary search iteration and its repeat:",
+    "codeSnippet": null,
+    "options": [
+      "Compare the target to the middle element",
+      "Discard the half that cannot contain the target",
+      "Pick the middle element of the current range",
+      "Repeat until found or the range is empty"
+    ],
+    "correctAnswer": [2, 0, 1, 3],
+    "explanation": "Pick the middle, compare, discard half, and repeat. This gives O(log n) time on a sorted list."
+  }
+]
