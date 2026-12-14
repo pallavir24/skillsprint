@@ -1,167 +1,280 @@
-import { useEffect, useState } from 'react'
-import { createPlayer, getSavedPlayer } from './services/playerService'
+import { useEffect, useMemo, useState } from 'react'
+import questions from './data/questions.json'
+import { createGameSession, generateMasteryReport } from './engine/gameEngine.js'
+import { createPlayer, getSavedPlayer } from './services/playerService.js'
 
 import {
   saveGameSession,
   getPlayerSessions,
   syncPendingSessions
-} from './services/sessionService'
+} from './services/sessionService.js'
 
-import { getLeaderboard } from './services/leaderboardService'
+import AppHeader from './components/dashboard/AppHeader.jsx'
+import HomeView from './components/dashboard/HomeView.jsx'
+import TopicSelectView from './components/dashboard/TopicSelectView.jsx'
+import BadgesView from './components/dashboard/BadgesView.jsx'
+import LeaderboardView from './components/dashboard/LeaderboardView.jsx'
+import MasteryView from './components/dashboard/MasteryView.jsx'
+import RoundScreen from './components/dashboard/RoundScreen.jsx'
+import {
+  buildDashboardProgress,
+  buildTopics,
+  recordRound
+} from './components/dashboard/progress.js'
+import './components/dashboard/dashboard.css'
+
+const ROUND_LIMIT = 10
 
 function App() {
+  const [booting, setBooting] = useState(true)
   const [player, setPlayer] = useState(null)
-  const [message, setMessage] = useState('Checking player...')
+  const [view, setView] = useState('home')
+  const [progress, setProgress] = useState(() => buildDashboardProgress([]))
+  const [round, setRound] = useState(null)
+  const [result, setResult] = useState(null)
+  const [startError, setStartError] = useState('')
+
+  const topics = useMemo(() => buildTopics(questions), [])
 
   useEffect(() => {
-    async function loadPlayer() {
-      const result = await getSavedPlayer()
+    let isActive = true
 
-      if (result.success && result.player) {
-        setPlayer(result.player)
-        setMessage(`Welcome back, ${result.player.display_name}!`)
-      } else if (result.success) {
-        setMessage('No saved player found. Create one first.')
-      } else {
-        setMessage(`Error: ${result.error}`)
+    async function loadPlayer() {
+      const saved = await getSavedPlayer()
+
+      if (!isActive) return
+
+      if (saved.success && saved.player) {
+        setPlayer(saved.player)
+      }
+
+      setBooting(false)
+    }
+
+    async function handleOnline() {
+      const syncResult = await syncPendingSessions()
+
+      if (!syncResult.success) {
+        console.warn('Session sync skipped:', syncResult.error)
       }
     }
 
     loadPlayer()
+
+    if (navigator.onLine) {
+      handleOnline()
+    }
+
+    window.addEventListener('online', handleOnline)
+
+    return () => {
+      isActive = false
+      window.removeEventListener('online', handleOnline)
+    }
   }, [])
+
   useEffect(() => {
-  async function handleOnline() {
-    console.log('Internet connection restored!')
+    let isActive = true
 
-    const result = await syncPendingSessions()
+    async function loadProgress() {
+      if (!player) {
+        setProgress(buildDashboardProgress([]))
+        return
+      }
 
-    if (result.success) {
-      console.log(`${result.synced} sessions synchronized!`)
-    } else {
-      console.error('Sync failed:', result.error)
+      const history = await getPlayerSessions(player.id)
+
+      if (!isActive) return
+
+      setProgress(
+        buildDashboardProgress(history.success ? history.sessions || [] : [])
+      )
     }
-  }
 
-  // Try syncing when the application starts
-  if (navigator.onLine) {
-    handleOnline()
-  }
+    loadProgress()
 
-  // Automatically sync when internet returns
-  window.addEventListener('online', handleOnline)
-
-  return () => {
-    window.removeEventListener('online', handleOnline)
-  }
-}, [])
-
-  async function handleCreatePlayer() { 
-    const name = prompt('Enter your player name')
-
-    if (!name) return
-
-    const result = await createPlayer(name)
-
-    if (result.success) {
-      setPlayer(result.player)
-      setMessage(`Welcome, ${result.player.display_name}!`)
-    } else {
-      setMessage(`Error: ${result.error}`)
+    return () => {
+      isActive = false
     }
+  }, [player])
+
+  async function refreshProgress(playerId) {
+    const history = await getPlayerSessions(playerId)
+    setProgress(
+      buildDashboardProgress(history.success ? history.sessions || [] : [])
+    )
   }
 
-  async function handleSaveSession() {
+  function navigate(nextView) {
+    setStartError('')
+    setView(nextView)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  async function handleCreatePlayer(displayName) {
+    const created = await createPlayer(displayName)
+
+    if (created.success && created.player) {
+      setPlayer(created.player)
+      refreshProgress(created.player.id)
+    }
+
+    return created
+  }
+
+  function handleStartGame(topic, mode) {
     if (!player) {
-      setMessage('Please create a player first!')
+      setStartError('Create a player profile before starting a round.')
       return
     }
 
-    const result = await saveGameSession({
-      player_id: player.id,
-      subject: 'JavaScript',
-      game_mode: 'MCQ',
-      total_questions: 10,
-      correct_answers: 8,
-      xp_earned: 80,
-      duration_seconds: 120
+    const session = createGameSession(questions, {
+      topic,
+      mode,
+      limit: ROUND_LIMIT
     })
 
-    if (result.success) {
-      setMessage('Game session saved successfully!')
-      console.log('Saved session:', result.session)
-console.log('Was saved offline?', result.offline)
-console.log(
-  'Pending sessions:',
-  JSON.parse(localStorage.getItem('skillsprint_pending_sessions') || '[]')
-)
-    } else {
-      setMessage(`Session error: ${result.error}`)
+    if (!session.questions.length) {
+      setStartError('No challenges are available for that combination yet.')
+      return
     }
-  }
-  async function handleGetSessions() {
-  if (!player) {
-    setMessage('Please create a player first!')
-    return
+
+    setStartError('')
+    setRound({ session, topic, mode, startedAt: Date.now() })
+    navigate('arena')
   }
 
-  const result = await getPlayerSessions(player.id)
+  async function handleRoundComplete(finalSession) {
+    const activeRound = round
+    if (!activeRound) return
 
-  if (result.success) {
-    console.log('Player Game History:', result.sessions)
-    setMessage(`Found ${result.sessions.length} game sessions!`)
-  } else {
-    setMessage(`History error: ${result.error}`)
-  }
-}
-async function handleGetLeaderboard() {
-  const result = await getLeaderboard()
+    const report = generateMasteryReport(finalSession)
+    const { newlyEarned } = recordRound(report)
 
-  if (result.success) {
-    console.log('Leaderboard:', result.leaderboard)
-    setMessage(`Leaderboard loaded! ${result.leaderboard.length} players found.`)
-  } else {
-    setMessage(`Leaderboard error: ${result.error}`)
+    setResult({
+      report,
+      session: finalSession,
+      topic: activeRound.topic,
+      mode: activeRound.mode,
+      newlyEarned,
+      saveState: player && report.totalQuestions > 0 ? 'saving' : 'skipped'
+    })
+    setRound(null)
+    navigate('results')
+
+    if (!player || report.totalQuestions === 0) return
+
+    const saveResult = await saveGameSession({
+      player_id: player.id,
+      subject: activeRound.topic,
+      game_mode: activeRound.mode,
+      total_questions: report.totalQuestions,
+      correct_answers: report.correctCount,
+      xp_earned: report.totalXP,
+      duration_seconds: Math.max(
+        1,
+        Math.round((Date.now() - activeRound.startedAt) / 1000)
+      )
+    })
+
+    setResult((previous) =>
+      previous
+        ? {
+            ...previous,
+            saveState: saveResult.success
+              ? saveResult.offline
+                ? 'offline'
+                : 'saved'
+              : 'error'
+          }
+        : previous
+    )
+
+    await refreshProgress(player.id)
   }
-}
+
+  function handlePlayAgain() {
+    if (!result) return
+    handleStartGame(result.topic, result.mode)
+  }
+
+  if (booting) {
+    return (
+      <div className="ss-app">
+        <div className="ss-boot">
+          <span className="ss-boot-mark" aria-hidden="true">
+            ⚡
+          </span>
+          <h1>SkillSprint</h1>
+          <p>Loading your dashboard…</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
-    <div style={{ padding: '30px' }}>
-      <h1>SkillSprint - Backend Testing</h1>
+    <div className="ss-app">
+      <AppHeader player={player} view={view} onNavigate={navigate} />
 
-      <p>{message}</p>
+      <main className="ss-main">
+        {view === 'home' && (
+          <HomeView
+            player={player}
+            progress={progress}
+            onStartPlaying={() => navigate('select')}
+            onOpenLeaderboard={() => navigate('leaderboard')}
+            onOpenBadges={() => navigate('badges')}
+            onCreatePlayer={handleCreatePlayer}
+          />
+        )}
 
-      {player ? (
-        <>
-          <h3>Player: {player.display_name}</h3>
-          <p>Player ID: {player.id}</p>
+        {view === 'select' && (
+          <TopicSelectView
+            topics={topics}
+            hasPlayer={Boolean(player)}
+            onStart={handleStartGame}
+            onGoHome={() => navigate('home')}
+            startError={startError}
+          />
+        )}
 
-          <button onClick={handleSaveSession}>
-            Save Test Game Session
-          </button>
-          <button onClick={handleGetSessions}>
-  Get My Game History
-</button>
-<button onClick={handleGetLeaderboard}>
-  Get Leaderboard
-</button>
-<button
-  onClick={async () => {
-    const result = await syncPendingSessions()
-    console.log('Manual sync result:', result)
-    console.log(
-      'Remaining pending sessions:',
-      JSON.parse(localStorage.getItem('skillsprint_pending_sessions') || '[]')
-    )
-  }}
->
-  Test Session Sync
-</button>
-        </>
-      ) : (
-        <button onClick={handleCreatePlayer}>
-          Create Player
-        </button>
-      )}
+        {view === 'badges' && (
+          <BadgesView progress={progress} onBack={() => navigate('home')} />
+        )}
+
+        {view === 'leaderboard' && (
+          <LeaderboardView
+            player={player}
+            onBack={() => navigate('home')}
+            onStartPlaying={() => navigate('select')}
+          />
+        )}
+
+        {view === 'arena' && round && (
+          <RoundScreen
+            key={round.startedAt}
+            session={round.session}
+            topic={round.topic}
+            mode={round.mode}
+            onComplete={handleRoundComplete}
+            onExit={() => navigate('select')}
+          />
+        )}
+
+        {view === 'results' && result && (
+          <MasteryView
+            topic={result.topic}
+            mode={result.mode}
+            report={result.report}
+            saveState={result.saveState}
+            totalXP={progress.totalXP}
+            newlyEarned={result.newlyEarned}
+            onPlayAgain={handlePlayAgain}
+            onDashboard={() => navigate('home')}
+            onViewBadges={() => navigate('badges')}
+          />
+        )}
+      </main>
     </div>
   )
 }
