@@ -5,7 +5,7 @@ function formatXP(value) {
   return (Number(value) || 0).toLocaleString()
 }
 
-function LeaderboardView({ player, onBack, onStartPlaying }) {
+function LeaderboardView({ player, onBack, onStartPlaying, onEditName }) {
   const [status, setStatus] = useState('loading')
   const [rows, setRows] = useState([])
   const [error, setError] = useState('')
@@ -40,7 +40,7 @@ function LeaderboardView({ player, onBack, onStartPlaying }) {
     return () => {
       isActive = false
     }
-  }, [reloadKey])
+  }, [reloadKey, player?.display_name])
 
   const currentPlayerRow = player
     ? rows.find((row) => row.player_id === player.id)
@@ -71,7 +71,19 @@ function LeaderboardView({ player, onBack, onStartPlaying }) {
       {player && (
         <div className="ss-your-rank">
           <div>
-            <p className="ss-kicker">Your position</p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <p className="ss-kicker" style={{ margin: 0 }}>Your position</p>
+              {onEditName && (
+                <button
+                  type="button"
+                  className="ss-btn ss-btn-secondary ss-btn-small"
+                  style={{ padding: '2px 10px', fontSize: '0.72rem', minHeight: 'auto' }}
+                  onClick={onEditName}
+                >
+                  Edit name
+                </button>
+              )}
+            </div>
             <strong>
               {currentPlayerRow
                 ? `#${currentPlayerRow.rank} · ${formatXP(currentPlayerRow.total_xp)} XP`

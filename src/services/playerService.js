@@ -85,6 +85,17 @@ export async function createPlayer(displayName) {
     }
 
     if (savedPlayer.player) {
+      if (
+        savedPlayer.player.display_name === 'Guest Sprinter' &&
+        name !== 'Guest Sprinter'
+      ) {
+        const updated = await updatePlayerName(savedPlayer.player.id, name)
+        return {
+          ...updated,
+          isExisting: true
+        }
+      }
+
       return {
         success: true,
         player: savedPlayer.player,
@@ -130,6 +141,62 @@ export async function createPlayer(displayName) {
       }
     }
 
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message
+    }
+  }
+}
+
+// Update a player's display name
+export async function updatePlayerName(playerId, newName) {
+  try {
+    const name = (newName ?? '').trim()
+
+    if (!playerId) {
+      return { success: false, error: 'Player ID is required' }
+    }
+
+    if (!name) {
+      return { success: false, error: 'Name is required' }
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('players')
+        .update({ display_name: name })
+        .eq('id', playerId)
+        .select()
+        .single()
+
+      if (error) throw error
+
+      savePlayerLocally(data)
+
+      return {
+        success: true,
+        player: data,
+        offline: false
+      }
+    } catch (error) {
+      console.warn('Supabase unavailable. Updating player locally:', error.message)
+
+      const cachedRaw = localStorage.getItem(PLAYER_DATA_KEY)
+      const cachedPlayer = cachedRaw ? JSON.parse(cachedRaw) : null
+      const updatedPlayer =
+        cachedPlayer && cachedPlayer.id === playerId
+          ? { ...cachedPlayer, display_name: name }
+          : { id: playerId, display_name: name }
+
+      savePlayerLocally(updatedPlayer)
+
+      return {
+        success: true,
+        player: updatedPlayer,
+        offline: true
+      }
+    }
   } catch (error) {
     return {
       success: false,

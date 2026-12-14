@@ -13,6 +13,12 @@ import {
     loadQuizHistory,
     saveQuizAttempt,
 } from '../../services/quizHistoryService.js'
+import {
+    createPlayer,
+    getSavedPlayer,
+    updatePlayerName,
+} from '../../services/playerService.js'
+import { saveGameSession } from '../../services/sessionService.js'
 
 const ROUND_SECONDS = 30
 
@@ -371,6 +377,93 @@ function SequenceQuestion({ items, onMove, onDrag }) {
     )
 }
 
+function PlayerIdentityBar({ player, onUpdatePlayerName }) {
+    const [editing, setEditing] = useState(false)
+    const [draftName, setDraftName] = useState('')
+    const [saving, setSaving] = useState(false)
+    const [error, setError] = useState(null)
+
+    function startEditing() {
+        setDraftName(player?.display_name || 'Guest Sprinter')
+        setError(null)
+        setEditing(true)
+    }
+
+    function cancelEditing() {
+        setEditing(false)
+        setError(null)
+    }
+
+    async function handleSubmit(event) {
+        event.preventDefault()
+        const trimmed = draftName.trim()
+        if (!trimmed) {
+            setError('Display name cannot be empty.')
+            return
+        }
+
+        setSaving(true)
+        setError(null)
+        const result = await onUpdatePlayerName(trimmed)
+        setSaving(false)
+
+        if (!result?.success) {
+            setError(result?.error || 'Could not update display name.')
+            return
+        }
+
+        setEditing(false)
+    }
+
+    return (
+        <div className="player-identity-bar">
+            {editing ? (
+                <form className="player-edit-form" onSubmit={handleSubmit}>
+                    <input
+                        type="text"
+                        value={draftName}
+                        onChange={(event) => setDraftName(event.target.value)}
+                        placeholder="Enter display name"
+                        aria-label="Display name"
+                        maxLength={40}
+                        disabled={saving}
+                        autoFocus
+                    />
+                    <button
+                        type="submit"
+                        className="player-save-button"
+                        disabled={saving || !draftName.trim()}
+                    >
+                        {saving ? 'Saving...' : 'Save'}
+                    </button>
+                    <button
+                        type="button"
+                        className="player-cancel-button"
+                        onClick={cancelEditing}
+                        disabled={saving}
+                    >
+                        Cancel
+                    </button>
+                </form>
+            ) : (
+                <div className="player-identity-display">
+                    <span>
+                        Playing as <strong>{player?.display_name || 'Guest Sprinter'}</strong>
+                    </span>
+                    <button
+                        type="button"
+                        className="player-edit-button"
+                        onClick={startEditing}
+                    >
+                        Edit name
+                    </button>
+                </div>
+            )}
+            {error && <p className="player-edit-error" role="alert">{error}</p>}
+        </div>
+    )
+}
+
 function SetupScreen({
     topic,
     mode,
@@ -384,6 +477,8 @@ function SetupScreen({
     historyWarning,
     onClearHistory,
     onContinueLearning,
+    player,
+    onUpdatePlayerName,
 }) {
     return (
         <main className="arena-shell setup-shell">
@@ -392,6 +487,7 @@ function SetupScreen({
                 <p className="eyebrow">CHOOSE YOUR CHALLENGE</p>
                 <h1>Ready for a quick sprint?</h1>
                 <p className="setup-intro">Pick a subject, choose your play style, and make every minute count.</p>
+                <PlayerIdentityBar player={player} onUpdatePlayerName={onUpdatePlayerName} />
                 <StorageNotice warning={warning} />
                 <div className="setup-section">
                     <div className="section-heading">
@@ -551,7 +647,7 @@ function ResumeScreen({ progress, onResume, onStartNew, warning, remainingSecond
     )
 }
 
-export default function GameArena({ onComplete, theme, onToggleTheme }) {
+export default function GameArena({ onComplete, theme, onToggleTheme, player: playerProp, onPlayerChange }) {
     const [initialProgress] = useState(loadGameProgress)
     const [initialQuizHistory] = useState(loadQuizHistory)
     const [topic, setTopic] = useState(initialProgress.preferences?.topic ?? TOPICS[0])
@@ -569,9 +665,127 @@ export default function GameArena({ onComplete, theme, onToggleTheme }) {
     const [storageWarning, setStorageWarning] = useState(initialProgress.warning ?? null)
     const [quizAttempts, setQuizAttempts] = useState(initialQuizHistory.attempts)
     const [historyWarning, setHistoryWarning] = useState(initialQuizHistory.warning ?? null)
+    const [localPlayer, setLocalPlayer] = useState(playerProp ?? null)
+    const [cloudSaveStatus, setCloudSaveStatus] = useState('idle')
+    const [cloudSaveError, setCloudSaveError] = useState(null)
     const submittedRef = useRef(false)
     const progressRef = useRef(null)
     const roundIdRef = useRef(null)
+    const savedSessionAttemptIdsRef = useRef(new Set())
+    const ensurePlayerPromiseRef = useRef(null)
+
+    const player = playerProp !== undefined ? playerProp : localPlayer
+    const playerRef = useRef(player)
+
+    useEffect(() => {
+        playerRef.current = player
+    }, [player])
+
+    const ensurePlayer = useCallback(async () => {
+        if (playerRef.current?.id) return playerRef.current
+        if (ensurePlayerPromiseRef.current) return ensurePlayerPromiseRef.current
+
+        ensurePlayerPromiseRef.current = (async () => {
+            try {
+                let res = await getSavedPlayer()
+                if (res?.success && !res.player) {
+                    res = await createPlayer('Guest Sprinter')
+                }
+                if (res?.success && res?.player) {
+                    playerRef.current = res.player
+                    setLocalPlayer(res.player)
+                    onPlayerChange?.(res.player)
+                    return res.player
+                }
+                return null
+            } finally {
+                ensurePlayerPromiseRef.current = null
+            }
+        })()
+
+        return ensurePlayerPromiseRef.current
+    }, [onPlayerChange])
+
+    useEffect(() => {
+        if (playerProp !== undefined) return undefined
+
+        ensurePlayer().catch((error) => {
+            console.warn('Could not initialize player:', error)
+        })
+        return undefined
+    }, [playerProp, ensurePlayer])
+
+    const handleUpdatePlayerName = useCallback(async (nextName) => {
+        const trimmed = nextName.trim()
+        if (!trimmed) {
+            return { success: false, error: 'Name is required' }
+        }
+
+        let result
+        if (playerRef.current?.id) {
+            result = await updatePlayerName(playerRef.current.id, trimmed)
+        } else {
+            const existing = await getSavedPlayer()
+            if (existing?.success && existing?.player?.id) {
+                result = await updatePlayerName(existing.player.id, trimmed)
+            } else {
+                result = await createPlayer(trimmed)
+            }
+        }
+
+        if (result?.success && result?.player) {
+            playerRef.current = result.player
+            setLocalPlayer(result.player)
+            onPlayerChange?.(result.player)
+        }
+        return result
+    }, [onPlayerChange])
+
+    const persistCompletedRoundSession = useCallback(async ({
+        attemptId,
+        subject,
+        gameMode,
+        totalQuestions,
+        correctAnswers,
+        xpEarned,
+        durationSeconds,
+    }) => {
+        if (savedSessionAttemptIdsRef.current.has(attemptId)) return
+        savedSessionAttemptIdsRef.current.add(attemptId)
+
+        setCloudSaveStatus('saving')
+        setCloudSaveError(null)
+
+        try {
+            const activePlayer = await ensurePlayer()
+            if (!activePlayer?.id) {
+                setCloudSaveStatus('error')
+                setCloudSaveError('Could not initialize player profile for leaderboard sync.')
+                return
+            }
+
+            const result = await saveGameSession({
+                player_id: activePlayer.id,
+                subject,
+                game_mode: gameMode,
+                total_questions: Math.trunc(totalQuestions),
+                correct_answers: Math.trunc(correctAnswers),
+                xp_earned: Math.round(xpEarned),
+                duration_seconds: Math.max(0, Math.round(durationSeconds)),
+            })
+
+            if (result?.success) {
+                setCloudSaveStatus(result.offline ? 'offline' : 'saved')
+                setCloudSaveError(null)
+            } else {
+                setCloudSaveStatus('error')
+                setCloudSaveError(result?.error || 'Could not sync round to leaderboard.')
+            }
+        } catch (error) {
+            setCloudSaveStatus('error')
+            setCloudSaveError(error?.message || 'Could not sync round to leaderboard.')
+        }
+    }, [ensurePlayer])
 
     const currentQuestion = session?.questions?.[session.currentIndex]
     const progress = session?.questions?.length
@@ -609,6 +823,16 @@ export default function GameArena({ onComplete, theme, onToggleTheme }) {
                 const attemptId = roundIdRef.current ?? createAttemptId()
                 roundIdRef.current = attemptId
                 const report = generateMasteryReport(result.nextSession)
+                const durationSeconds = Math.max(
+                    0,
+                    Math.round(
+                        result.nextSession.history.reduce(
+                            (total, answer) => total + ROUND_SECONDS -
+                                Math.min(ROUND_SECONDS, Math.max(0, answer.timeLeftSeconds)),
+                            0
+                        )
+                    )
+                )
                 const attempt = {
                     id: attemptId,
                     topic,
@@ -620,11 +844,7 @@ export default function GameArena({ onComplete, theme, onToggleTheme }) {
                     accuracy: report.accuracy,
                     totalXP: report.totalXP,
                     maxStreak: report.maxStreak,
-                    durationSeconds: result.nextSession.history.reduce(
-                        (total, answer) => total + ROUND_SECONDS -
-                            Math.min(ROUND_SECONDS, Math.max(0, answer.timeLeftSeconds)),
-                        0
-                    ),
+                    durationSeconds,
                 }
                 const historySave = saveQuizAttempt(attempt)
                 if (historySave.success) {
@@ -633,13 +853,23 @@ export default function GameArena({ onComplete, theme, onToggleTheme }) {
                 } else {
                     setHistoryWarning(historySave.error)
                 }
+
+                persistCompletedRoundSession({
+                    attemptId,
+                    subject: topic,
+                    gameMode: mode,
+                    totalQuestions: report.totalQuestions,
+                    correctAnswers: report.correctCount,
+                    xpEarned: report.totalXP,
+                    durationSeconds,
+                })
             }
 
             const saved = clearActiveGame()
             if (!saved.success) setStorageWarning(saved.error)
             setRestorableGame(null)
         }
-    }, [session, currentQuestion, selected, sequence, seconds, timerDeadlineAt, topic, mode])
+    }, [session, currentQuestion, selected, sequence, seconds, timerDeadlineAt, topic, mode, persistCompletedRoundSession])
 
     useEffect(() => {
         if (!started || !currentQuestion || submitted || feedback || timerDeadlineAt === null) return undefined
@@ -743,6 +973,8 @@ export default function GameArena({ onComplete, theme, onToggleTheme }) {
     function startRound() {
         const newSession = createGameSession(questionsJson, { topic, mode, limit: 9 })
         roundIdRef.current = createAttemptId()
+        setCloudSaveStatus('idle')
+        setCloudSaveError(null)
         setSession(newSession)
         setSelected(null)
         setSequence(newSession.questions[0]?.mode === GAME_MODES.SEQUENCE
@@ -766,6 +998,9 @@ export default function GameArena({ onComplete, theme, onToggleTheme }) {
         const saved = restorableGame
         if (!saved) return
 
+        roundIdRef.current = createAttemptId()
+        setCloudSaveStatus('idle')
+        setCloudSaveError(null)
         setTopic(saved.topic)
         setMode(saved.mode)
         setSession(saved.session)
@@ -900,6 +1135,8 @@ export default function GameArena({ onComplete, theme, onToggleTheme }) {
                 historyWarning={historyWarning}
                 onClearHistory={clearHistory}
                 onContinueLearning={continueLearning}
+                player={player}
+                onUpdatePlayerName={handleUpdatePlayerName}
             />
         )
     }
@@ -928,8 +1165,21 @@ export default function GameArena({ onComplete, theme, onToggleTheme }) {
                         <div><strong>{report.accuracy}%</strong><span>Accuracy</span></div>
                         <div><strong>{report.correctCount}/{report.totalQuestions}</strong><span>Correct</span></div>
                     </div>
-                    <StorageNotice warning={historyWarning ?? storageWarning} />
+                    <StorageNotice warning={historyWarning ?? storageWarning ?? cloudSaveError} />
                     {!historyWarning && <p className="quiz-history-saved" role="status">This attempt is saved in your quiz history.</p>}
+                    {cloudSaveStatus === 'saving' && (
+                        <p className="quiz-history-saved" role="status">Syncing round to leaderboard...</p>
+                    )}
+                    {cloudSaveStatus === 'saved' && (
+                        <p className="quiz-history-saved" role="status">
+                            Synced to leaderboard as {player?.display_name || 'Guest Sprinter'}.
+                        </p>
+                    )}
+                    {cloudSaveStatus === 'offline' && (
+                        <p className="quiz-history-saved" role="status">
+                            Saved offline — will sync to leaderboard when back online.
+                        </p>
+                    )}
                     {onComplete && (
                         <button
                             className="primary-button"
